@@ -31,6 +31,7 @@ export class ToolViewer {
     this.root = new TransformNode("toolRoot", this.scene);
     this.loadToken = 0;
     this.flip = false;
+    this.currentUrl = null;
 
     this.engine.runRenderLoop(() => this.scene.render());
     this.resizeObserver = new ResizeObserver(() => this.engine.resize());
@@ -41,8 +42,19 @@ export class ToolViewer {
     for (const child of this.root.getChildren(undefined, false)) child.dispose(false, true);
   }
 
+  _getTransform(url) {
+    const match = CONFIG.tools.find((t) => t.url === url);
+    if (match?.transformKey && CONFIG[match.transformKey]) {
+      return CONFIG[match.transformKey];
+    }
+    if (url?.toLowerCase().includes("absaugeinheit") && CONFIG.absaugeinheitTransform) {
+      return CONFIG.absaugeinheitTransform;
+    }
+    return CONFIG.corpulsTransform || {};
+  }
+
   _applyTransform() {
-    const { position = [0, 0, 0], rotationDeg = [0, 0, 0], scale = 1 } = CONFIG.corpulsTransform || {};
+    const { position = [0, 0, 0], rotationDeg = [0, 0, 0], scale = 1 } = this._getTransform(this.currentUrl);
     this.root.position = Vector3.FromArray(position);
     const rx = (rotationDeg[0] * Math.PI) / 180 + (this.flip ? Math.PI : 0);
     const ry = (rotationDeg[1] * Math.PI) / 180;
@@ -54,11 +66,12 @@ export class ToolViewer {
   /** Load a splat URL. Resolves to { ok, error? }. */
   async load(url, { flip = false } = {}) {
     const token = ++this.loadToken;
+    const targetUrl = url || CONFIG.tools[0]?.url;
+    this.currentUrl = targetUrl;
     this.flip = flip;
     this._clear();
     this._applyTransform();
 
-    const targetUrl = url || CONFIG.tools[0]?.url;
     try {
       const res = await importModelOrSplat(targetUrl, this.scene);
       if (token !== this.loadToken) {

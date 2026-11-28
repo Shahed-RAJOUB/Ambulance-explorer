@@ -22,6 +22,12 @@ export const CONFIG = {
     scale: 1,
   },
 
+  absaugeinheitTransform: {
+    position: [0, 0, 0],
+    rotationDeg: [0, 0, 180],
+    scale: 1,
+  },
+
   /**
    * Interior dimensions in metres (x = width, y = height, z = length), floor at y = 0.
    * Used as a fallback picking box when a splat is loaded.
@@ -30,7 +36,16 @@ export const CONFIG = {
 
   /** Tool models offered in the popup's dropdown (Edit mode). */
   tools: [
-    { label: "Corpuls Monitor (Splat)", url: "/assets/ambulance/edited_corpulus_splat.splat" },
+    {
+      label: "Corpuls Monitor (Splat)",
+      url: "/assets/ambulance/edited_corpulus_splat.splat",
+      transformKey: "corpulsTransform",
+    },
+    {
+      label: "Absaugeinheit (Splat)",
+      url: "/assets/ambulance/Absaugeinheit.splat",
+      transformKey: "absaugeinheitTransform",
+    },
   ],
 
   /** localStorage key for hotspots / checklists. */

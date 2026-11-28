@@ -1,6 +1,7 @@
 import { uid } from "../utils.js";
 
 const DEFAULT_TOOL_SPLAT = "/assets/ambulance/edited_corpulus_splat.splat";
+const ABSAUGEINHEIT_SPLAT = "/assets/ambulance/Absaugeinheit.splat";
 
 /**
  * Hotspot data model:
@@ -28,6 +29,26 @@ const seed = () => [
           { id: uid("it"), text: "Battery charged (> 80%)", checked: true },
           { id: uid("it"), text: "ECG cables complete", checked: false },
           { id: uid("it"), text: "SpO₂ sensor tested", checked: false },
+        ],
+      },
+    ],
+    updatedAt: Date.now(),
+  },
+  {
+    id: "hs_absaugeinheit",
+    position: [1.1, -27.2, 1],
+    title: "Suction unit (Absaugeinheit)",
+    description: "Portable electric suction unit for airway clearance. Check vacuum pressure, canister, and battery before every shift.",
+    toolModel: ABSAUGEINHEIT_SPLAT,
+    toolFlip: true,
+    checklists: [
+      {
+        id: uid("cl"),
+        name: "Shift check",
+        items: [
+          { id: uid("it"), text: "Battery charged (> 80%)", checked: false },
+          { id: uid("it"), text: "Suction tubing & catheters stocked", checked: false },
+          { id: uid("it"), text: "Vacuum suction test passed", checked: false },
         ],
       },
     ],
