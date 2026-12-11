@@ -22,6 +22,9 @@ async function boot() {
       $("loader-fill").style.width = `${Math.round(p * 100)}%`;
       $("loader-text").textContent = p >= 1 ? "Ready" : `Loading scene… ${Math.round(p * 100)}%`;
     },
+    onContextLost: () => {
+      toast("WebGL context lost (GPU overloaded) – please reload the page", "error", 10000);
+    },
   });
   $("landing").classList.add("ready");
 
@@ -36,7 +39,10 @@ async function boot() {
     root: $("popup-root"),
     store,
     getMode: () => state.mode,
-    onClose: () => hotspots.highlight(null),
+    onClose: () => {
+      sceneApi.setPaused(false);
+      hotspots.highlight(null);
+    },
     onReposition: (id) => startReposition(id),
   });
 
@@ -58,10 +64,14 @@ async function boot() {
   function openHotspot(id, opts) {
     const hs = store.get(id);
     if (!hs) return;
+    sceneApi.setPaused(false);
     hotspots.highlight(id);
-    sceneApi.focusOn(hs.position);
+    const focusPromise = sceneApi.focusOn(hs.position);
     popup.open(id, opts);
     closeInventory();
+    focusPromise.then(() => {
+      if (popup.isOpen) sceneApi.setPaused(true);
+    });
   }
 
   // ---------------------------------------------------------------- click to place / move

@@ -2,6 +2,9 @@ import { uid } from "../utils.js";
 
 const DEFAULT_TOOL_SPLAT = "/assets/ambulance/edited_corpulus_splat.splat";
 const ABSAUGEINHEIT_SPLAT = "/assets/ambulance/Absaugeinheit.splat";
+const KIDS_BAG_SPLAT = "/assets/ambulance/kids_bag.splat";
+const OXYGEN_SPLAT = "/assets/ambulance/oxygen.splat";
+const BIG_BAG_SPLAT = "/assets/ambulance/big_bag.splat";
 
 /**
  * Hotspot data model:
@@ -54,6 +57,66 @@ const seed = () => [
     ],
     updatedAt: Date.now(),
   },
+  {
+    id: "hs_kids_bag",
+    position: [0.2, -33.1, -0.8],
+    title: "Pediatric bag (Kids bag)",
+    description: "Pediatric emergency backpack with child-sized airway, ventilation, and IV supplies. Check before every shift.",
+    toolModel: KIDS_BAG_SPLAT,
+    toolFlip: true,
+    checklists: [
+      {
+        id: uid("cl"),
+        name: "Shift check",
+        items: [
+          { id: uid("it"), text: "Seal intact / bag complete", checked: false },
+          { id: uid("it"), text: "Pediatric airway & BVM masks stocked", checked: false },
+          { id: uid("it"), text: "Medication expiry dates valid", checked: false },
+        ],
+      },
+    ],
+    updatedAt: Date.now(),
+  },
+  {
+    id: "hs_oxygen",
+    position: [0.7, -33.1, -1.1],
+    title: "Oxygen (O₂)",
+    description: "Portable oxygen cylinder and regulator for patient oxygenation. Check fill level and masks before every shift.",
+    toolModel: OXYGEN_SPLAT,
+    toolFlip: true,
+    checklists: [
+      {
+        id: uid("cl"),
+        name: "Shift check",
+        items: [
+          { id: uid("it"), text: "Cylinder pressure adequate (> 100 bar)", checked: false },
+          { id: uid("it"), text: "Regulator & flowmeter tested", checked: false },
+          { id: uid("it"), text: "Oxygen masks & nasal cannulas stocked", checked: false },
+        ],
+      },
+    ],
+    updatedAt: Date.now(),
+  },
+  {
+    id: "hs_big_bag",
+    position: [1.1, -33.1, -1.4],
+    title: "Emergency backpack (Big bag)",
+    description: "Primary trauma and resuscitation backpack for first-response care. Check seal, airway, and IV/trauma supplies before every shift.",
+    toolModel: BIG_BAG_SPLAT,
+    toolFlip: true,
+    checklists: [
+      {
+        id: uid("cl"),
+        name: "Shift check",
+        items: [
+          { id: uid("it"), text: "Seal intact / bag complete", checked: false },
+          { id: uid("it"), text: "Airway & ventilation gear stocked", checked: false },
+          { id: uid("it"), text: "Trauma dressings & IV kit complete", checked: false },
+        ],
+      },
+    ],
+    updatedAt: Date.now(),
+  },
 ];
 
 function getSeedSignature(items) {
@@ -85,17 +148,21 @@ export class Store {
       const data = JSON.parse(raw);
       if (!Array.isArray(data.hotspots) || !data.hotspots.length) return null;
 
-      // If seed() in store.js was changed in code, re-apply seed() automatically
+      const list = data.hotspots;
+      // When new seeded hotspots are added in code, append missing ones without wiping existing edits
       if (data.seedSignature !== this.seedSignature) {
-        return seeded;
+        const existingIds = new Set(list.map((h) => h.id));
+        for (const item of seeded) {
+          if (!existingIds.has(item.id)) list.push(item);
+        }
       }
 
-      for (const hs of data.hotspots) {
+      for (const hs of list) {
         if (!hs.toolModel || hs.toolModel.endsWith(".ply") || hs.toolModel.endsWith(".html")) {
           hs.toolModel = DEFAULT_TOOL_SPLAT;
         }
       }
-      return data.hotspots;
+      return list;
     } catch {
       return null;
     }

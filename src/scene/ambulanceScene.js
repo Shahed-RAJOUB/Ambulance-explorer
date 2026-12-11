@@ -20,8 +20,21 @@ const OUTSIDE_RADIUS = 4.5;
  * Creates the main ambulance Gaussian splat scene.
  * Returns helpers used by the rest of the app (pick, focusOn, playIntro, resetView…).
  */
-export async function createAmbulanceScene(canvas, { onProgress } = {}) {
-  const engine = new Engine(canvas, true, { stencil: true, antialias: true }, true);
+export async function createAmbulanceScene(canvas, { onProgress, onContextLost } = {}) {
+  const engine = new Engine(
+    canvas,
+    false,
+    {
+      stencil: false,
+      antialias: false,
+      limitDeviceRatio: 1,
+      loseContextOnDispose: true,
+      failIfMajorPerformanceCaveat: false,
+    },
+    true
+  );
+  engine.onContextLostObservable.add(() => onContextLost?.());
+
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.02, 0.03, 0.06, 1);
 
@@ -34,17 +47,17 @@ export async function createAmbulanceScene(canvas, { onProgress } = {}) {
 
   // --- Camera: orbit camera inside the ambulance splat ------------------------------
   const camera = new ArcRotateCamera("cam", home.alpha, home.beta, OUTSIDE_RADIUS, home.target.clone(), scene);
-  camera.minZ = 0.02;
+  camera.minZ = 0.01;
   camera.fov = 1.0;
-  camera.lowerRadiusLimit = 0.15;
-  camera.upperRadiusLimit = 10;
-  camera.lowerBetaLimit = 0.2;
-  camera.upperBetaLimit = 2.9;
-  camera.wheelDeltaPercentage = 0.02;
-  camera.pinchDeltaPercentage = 0.002;
+  camera.lowerRadiusLimit = 0.05;
+  camera.upperRadiusLimit = 20;
+  camera.lowerBetaLimit = 0.15;
+  camera.upperBetaLimit = 2.95;
+  camera.wheelDeltaPercentage = 0.04;
+  camera.pinchDeltaPercentage = 0.004;
   camera.angularSensibilityX = 2500;
   camera.angularSensibilityY = 2500;
-  camera.panningSensibility = 1500;
+  camera.panningSensibility = 1000;
   camera.inertia = 0.85;
 
   // --- Load the ambulance .splat scan -----------------------------------------------
@@ -67,8 +80,51 @@ export async function createAmbulanceScene(canvas, { onProgress } = {}) {
   }
   onProgress?.(1);
 
-  engine.runRenderLoop(() => scene.render());
-  window.addEventListener("resize", () => engine.resize());
+  let paused = false;
+  const renderFrame = () => {
+    if (!paused) scene.render();
+  };
+  engine.runRenderLoop(renderFrame);
+  const onResize = () => engine.resize();
+  window.addEventListener("resize", onResize);
+
+  // When zooming in close to the orbit target, smoothly dolly the target forward along
+  // the view direction so scrolling never hits an invisible wall in mid-air.
+  const MAX_DOLLY_DIST = 12;
+  const onWheel = (e) => {
+    if (idleObs || paused || e.deltaY >= 0) return;
+    if (camera.radius > 0.35) return;
+    const rawDelta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    const step = Math.min(0.25, Math.abs(rawDelta) * 0.0012);
+    const forward = camera.target.subtract(camera.position);
+    if (forward.lengthSquared() < 1e-6) return;
+    forward.normalize();
+    const nextTarget = camera.target.add(forward.scale(step));
+    if (Vector3.Distance(nextTarget, home.target) <= MAX_DOLLY_DIST) {
+      camera.target.copyFrom(nextTarget);
+    }
+  };
+  canvas.addEventListener("wheel", onWheel, { passive: true });
+
+  function setPaused(v) {
+    paused = !!v;
+  }
+
+  let disposed = false;
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    window.removeEventListener("resize", onResize);
+    window.removeEventListener("beforeunload", dispose);
+    canvas.removeEventListener("wheel", onWheel);
+    engine.stopRenderLoop();
+    scene.dispose();
+    engine.dispose();
+  }
+  window.addEventListener("beforeunload", dispose);
+  if (import.meta.hot) {
+    import.meta.hot.dispose(dispose);
+  }
 
   // --- Landing idle motion (gentle sway before the user enters) ---------------------
   let idleObs = scene.onBeforeRenderObservable.add(() => {
@@ -142,7 +198,7 @@ export async function createAmbulanceScene(canvas, { onProgress } = {}) {
     return [round(p.x), round(p.y), round(p.z)];
   }
 
-  return { engine, scene, camera, usingScan, scanError, playIntro, resetView, focusOn, pick };
+  return { engine, scene, camera, usingScan, scanError, playIntro, resetView, focusOn, pick, setPaused, dispose };
 }
 
 const round = (v) => Math.round(v * 1000) / 1000;
@@ -177,20 +233,24 @@ function pickSplatPoint(scene, camera, meshes, x, y) {
     const wm = m.getWorldMatrix();
     const inv = Matrix.Invert(wm);
     const localOrigin = Vector3.TransformCoordinates(ray.origin, inv);
-    const localDir = Vector3.TransformNormal(ray.direction, inv).normalize();
+    const localDirRaw = Vector3.TransformNormal(ray.direction, inv);
+    const invScale = localDirRaw.length() || 1;
+    const localDir = localDirRaw.scale(1 / invScale);
     const ox = localOrigin.x, oy = localOrigin.y, oz = localOrigin.z;
     const dx = localDir.x, dy = localDir.y, dz = localDir.z;
+    const minT = 0.05 * invScale;
+    const maxT = 15.0 * invScale;
 
     for (let i = 0; i < count; i++) {
       const px = pos[i * 4] - ox;
       const py = pos[i * 4 + 1] - oy;
       const pz = pos[i * 4 + 2] - oz;
-      const t = px * dx + py * dy + pz * dz;
-      if (t < 0.1 || t > 10.0) continue;
-      const d2 = px * px + py * py + pz * pz - t * t;
-      const maxR = 0.045 * t;
+      const tLocal = px * dx + py * dy + pz * dz;
+      if (tLocal < minT || tLocal > maxT) continue;
+      const d2 = px * px + py * py + pz * pz - tLocal * tLocal;
+      const maxR = 0.045 * tLocal;
       if (d2 < maxR * maxR) {
-        hits.push({ t, idx: i, m });
+        hits.push({ t: tLocal / invScale, idx: i, m });
       }
     }
   }
@@ -200,7 +260,8 @@ function pickSplatPoint(scene, camera, meshes, x, y) {
   const chosen = hits[Math.floor(hits.length * 0.1)];
   const pos = chosen.m._splatPositions;
   const i = chosen.idx * 4;
-  const worldPt = Vector3.TransformCoordinatesFromFloats(pos[i], pos[i + 1], pos[i + 2], chosen.m.getWorldMatrix());
+  const worldPt = new Vector3();
+  Vector3.TransformCoordinatesFromFloatsToRef(pos[i], pos[i + 1], pos[i + 2], chosen.m.getWorldMatrix(), worldPt);
   const toCam = camera.position.subtract(worldPt).normalize();
   const p = worldPt.add(toCam.scale(0.02));
   return [round(p.x), round(p.y), round(p.z)];

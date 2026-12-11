@@ -1,6 +1,87 @@
 import { ImportMeshAsync, Vector3 } from "@babylonjs/core";
 import "@babylonjs/loaders";
 
+const SPLAT_STRIDE = 32;
+
+/**
+ * Removes nearly invisible splats and giant outlier "floater" splats from a raw .splat
+ * buffer to prevent massive GPU pixel overdraw and WebGL context loss.
+ */
+function pruneSplatBuffer(buffer, { minAlpha = 12, maxScaleMultiplier = 15 } = {}) {
+  const count = Math.floor(buffer.byteLength / SPLAT_STRIDE);
+  if (count < 1000 || buffer.byteLength % SPLAT_STRIDE !== 0) return buffer;
+
+  const u8 = new Uint8Array(buffer);
+  const f32 = new Float32Array(buffer);
+
+  // Sample scales to estimate the typical (median) splat size
+  const step = Math.max(1, Math.floor(count / 8000));
+  const sample = [];
+  for (let i = 0; i < count; i += step) {
+    const base = i * 8;
+    const ms = Math.max(f32[base + 3], f32[base + 4], f32[base + 5]);
+    if (isFinite(ms) && ms > 0) sample.push(ms);
+  }
+  if (!sample.length) return buffer;
+  sample.sort((a, b) => a - b);
+  const medianScale = sample[Math.floor(sample.length * 0.5)];
+  const maxAllowedScale = medianScale * maxScaleMultiplier;
+
+  // Compact kept splats into a new buffer
+  const out = new Uint8Array(count * SPLAT_STRIDE);
+  let kept = 0;
+  for (let i = 0; i < count; i++) {
+    const byteOff = i * SPLAT_STRIDE;
+    const alpha = u8[byteOff + 27];
+    if (alpha < minAlpha) continue;
+    const fOff = i * 8;
+    const x = f32[fOff];
+    const y = f32[fOff + 1];
+    const z = f32[fOff + 2];
+    const sx = f32[fOff + 3];
+    const sy = f32[fOff + 4];
+    const sz = f32[fOff + 5];
+    if (!isFinite(x) || !isFinite(y) || !isFinite(z)) continue;
+    const ms = Math.max(sx, sy, sz);
+    if (!isFinite(ms) || ms > maxAllowedScale) continue;
+
+    out.set(u8.subarray(byteOff, byteOff + SPLAT_STRIDE), kept * SPLAT_STRIDE);
+    kept++;
+  }
+
+  // Fallback to original if filtering was unexpectedly aggressive
+  if (kept < count * 0.1) return buffer;
+  return out.buffer.slice(0, kept * SPLAT_STRIDE);
+}
+
+async function fetchArrayBufferWithProgress(url, onProgress) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+  const total = Number(res.headers.get("content-length")) || 0;
+  if (!res.body || !total) {
+    const buf = await res.arrayBuffer();
+    onProgress?.(1);
+    return buf;
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    onProgress?.(Math.min(1, loaded / total));
+  }
+  const out = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out.buffer;
+}
+
 /**
  * Minimal ZIP reader for uncompressed (STORED, method 0) entries used in .sog files,
  * registered on window.fflate so @babylonjs/loaders doesn't need an external CDN script.
@@ -46,6 +127,20 @@ export async function importModelOrSplat(url, scene, { onProgress } = {}) {
   ensureZipSupport();
 
   const cleanUrl = url.split("?")[0].toLowerCase();
+  if (cleanUrl.endsWith(".splat")) {
+    const raw = await fetchArrayBufferWithProgress(url, (p) => onProgress?.(p * 0.7));
+    const pruned = pruneSplatBuffer(raw);
+    const blobUrl = URL.createObjectURL(new Blob([pruned], { type: "application/octet-stream" }));
+    try {
+      return await ImportMeshAsync(blobUrl, scene, {
+        pluginExtension: ".splat",
+        onProgress: (e) => e.lengthComputable && onProgress?.(0.7 + 0.3 * (e.loaded / e.total)),
+      });
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
+  }
+
   if (cleanUrl.endsWith(".html")) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);

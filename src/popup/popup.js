@@ -133,8 +133,15 @@ export class Popup {
     // 3D viewer (created after the canvas is in the DOM so it has a size)
     requestAnimationFrame(() => {
       if (this.hotspotId !== id) return;
-      this.viewer = new ToolViewer(canvas);
-      this._loadModel();
+      try {
+        this.viewer = new ToolViewer(canvas);
+        this._loadModel();
+      } catch (err) {
+        console.error("Failed to initialize 3D tool viewer:", err);
+        this.viewerStatus.classList.remove("hidden");
+        this.viewerStatus.classList.add("error");
+        this.viewerStatus.replaceChildren(`3D preview unavailable: ${err.message}`);
+      }
     });
 
     if (focusTitle && editing) setTimeout(() => (this.titleInput.focus(), this.titleInput.select()), 250);

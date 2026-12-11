@@ -16,13 +16,25 @@ import { importModelOrSplat, computeRobustBounds } from "../scene/splatLoader.js
  */
 export class ToolViewer {
   constructor(canvas) {
-    this.engine = new Engine(canvas, true, { antialias: true, alpha: true }, true);
+    this.engine = new Engine(
+      canvas,
+      false,
+      {
+        antialias: false,
+        alpha: true,
+        limitDeviceRatio: 1,
+        loseContextOnDispose: true,
+        failIfMajorPerformanceCaveat: false,
+      },
+      true
+    );
     this.scene = new Scene(this.engine);
     this.scene.clearColor = new Color4(0, 0, 0, 0); // transparent – CSS gradient behind
 
     this.camera = new ArcRotateCamera("toolCam", -Math.PI / 2, 1.35, 0.6, Vector3.Zero(), this.scene);
     this.camera.attachControl(canvas, true);
-    this.camera.wheelDeltaPercentage = 0.02;
+    this.camera.wheelDeltaPercentage = 0.05;
+    this.camera.pinchDeltaPercentage = 0.005;
     this.camera.panningSensibility = 0;
     this.camera.useAutoRotationBehavior = true;
     this.camera.autoRotationBehavior.idleRotationSpeed = 0.35;
@@ -104,9 +116,9 @@ export class ToolViewer {
     this.camera.alpha = -Math.PI / 2;
     this.camera.beta = 1.35;
     this.camera.radius = radius;
-    this.camera.lowerRadiusLimit = radius * 0.25;
-    this.camera.upperRadiusLimit = radius * 3.5;
-    this.camera.minZ = radius * 0.005;
+    this.camera.lowerRadiusLimit = radius * 0.05;
+    this.camera.upperRadiusLimit = radius * 5;
+    this.camera.minZ = Math.max(0.001, radius * 0.002);
     this.camera.maxZ = radius * 20;
   }
 
