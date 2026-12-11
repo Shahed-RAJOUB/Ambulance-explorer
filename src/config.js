@@ -26,7 +26,7 @@ export const CONFIG = {
     scale: 1,
   },
 
-  absaugeinheitTransform: {
+  extractionUnitTransform: {
     position: [0, 0, 0],
     rotationDeg: [0, 0, 180],
     scale: 1,
@@ -64,9 +64,9 @@ export const CONFIG = {
       transformKey: "corpulsTransform",
     },
     {
-      label: "Absaugeinheit (Splat)",
-      url: "/assets/ambulance/Absaugeinheit.splat",
-      transformKey: "absaugeinheitTransform",
+      label: "Extraction Unit (Splat)",
+      url: "/assets/ambulance/extraction_unit.splat",
+      transformKey: "extractionUnitTransform",
     },
     {
       label: "Kids Bag (Splat)",

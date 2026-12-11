@@ -59,8 +59,8 @@ export class ToolViewer {
     if (match?.transformKey && CONFIG[match.transformKey]) {
       return CONFIG[match.transformKey];
     }
-    if (url?.toLowerCase().includes("absaugeinheit") && CONFIG.absaugeinheitTransform) {
-      return CONFIG.absaugeinheitTransform;
+    if (url?.toLowerCase().includes("extraction_unit") && CONFIG.extractionUnitTransform) {
+      return CONFIG.extractionUnitTransform;
     }
     return CONFIG.corpulsTransform || {};
   }

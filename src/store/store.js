@@ -1,7 +1,7 @@
 import { uid } from "../utils.js";
 
 const DEFAULT_TOOL_SPLAT = "/assets/ambulance/edited_corpulus_splat.splat";
-const ABSAUGEINHEIT_SPLAT = "/assets/ambulance/Absaugeinheit.splat";
+const EXTRACTION_UNIT_SPLAT = "/assets/ambulance/extraction_unit.splat";
 const KIDS_BAG_SPLAT = "/assets/ambulance/kids_bag.splat";
 const OXYGEN_SPLAT = "/assets/ambulance/oxygen.splat";
 const BIG_BAG_SPLAT = "/assets/ambulance/big_bag.splat";
@@ -38,11 +38,11 @@ const seed = () => [
     updatedAt: Date.now(),
   },
   {
-    id: "hs_absaugeinheit",
+    id: "hs_extraction_unit",
     position: [1.1, -27.2, 1],
-    title: "Suction unit (Absaugeinheit)",
-    description: "Portable electric suction unit for airway clearance. Check vacuum pressure, canister, and battery before every shift.",
-    toolModel: ABSAUGEINHEIT_SPLAT,
+    title: "Extraction unit",
+    description: "Portable electric extraction/suction unit for airway clearance. Check vacuum pressure, canister, and battery before every shift.",
+    toolModel: EXTRACTION_UNIT_SPLAT,
     toolFlip: true,
     checklists: [
       {
@@ -149,6 +149,21 @@ export class Store {
       if (!Array.isArray(data.hotspots) || !data.hotspots.length) return null;
 
       const list = data.hotspots;
+
+      // Migrate renamed Absaugeinheit hotspot/asset -> extraction_unit while preserving edits
+      for (const hs of list) {
+        if (hs.id === "hs_absaugeinheit") {
+          hs.id = "hs_extraction_unit";
+          if (hs.title === "Suction unit (Absaugeinheit)") hs.title = "Extraction unit";
+        }
+        if (hs.toolModel?.toLowerCase().includes("absaugeinheit")) {
+          hs.toolModel = EXTRACTION_UNIT_SPLAT;
+        }
+        if (!hs.toolModel || hs.toolModel.endsWith(".ply") || hs.toolModel.endsWith(".html")) {
+          hs.toolModel = DEFAULT_TOOL_SPLAT;
+        }
+      }
+
       // When new seeded hotspots are added in code, append missing ones without wiping existing edits
       if (data.seedSignature !== this.seedSignature) {
         const existingIds = new Set(list.map((h) => h.id));
@@ -157,11 +172,6 @@ export class Store {
         }
       }
 
-      for (const hs of list) {
-        if (!hs.toolModel || hs.toolModel.endsWith(".ply") || hs.toolModel.endsWith(".html")) {
-          hs.toolModel = DEFAULT_TOOL_SPLAT;
-        }
-      }
       return list;
     } catch {
       return null;
