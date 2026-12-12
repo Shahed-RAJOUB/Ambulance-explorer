@@ -87,4 +87,12 @@ export const CONFIG = {
 
   /** localStorage key for hotspots / checklists. */
   storageKey: "ambulance-explorer:v3",
+
+  /**
+   * Optional SHA-256 hex digest of an access passcode.
+   * Recommended: set the APP_PASSCODE environment variable in AWS Amplify
+   * (Settings -> Environment variables) or in a gitignored .env.local file
+   * so vite.config.js hashes it at build time without committing any password.
+   */
+  passcodeHash: "",
 };

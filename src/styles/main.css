@@ -292,6 +292,54 @@ body.edit-mode #scene-canvas { cursor: crosshair; }
 .toast-error { border-color: hsl(352 92% 62% / 0.5); }
 
 /* =========================================================================
+   Passcode gate
+   ========================================================================= */
+.passcode-gate {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1.5rem;
+  background:
+    radial-gradient(ellipse at 50% 120%, hsl(352 90% 40% / 0.32), transparent 60%),
+    radial-gradient(ellipse at 50% -10%, hsl(205 80% 35% / 0.22), transparent 55%),
+    var(--bg);
+  transition: opacity 0.35s var(--ease);
+}
+.passcode-gate.leaving { opacity: 0; pointer-events: none; }
+.passcode-card {
+  width: min(420px, 100%); padding: 2.2rem 2rem 2rem; border-radius: 22px;
+  background: var(--surface-strong); text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 0.85rem;
+  animation: rise 0.6s var(--ease) both;
+}
+.passcode-card.shake { animation: shake 0.38s var(--ease); }
+.passcode-icon {
+  width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+  color: var(--accent); background: hsl(352 92% 62% / 0.12); border: 1px solid hsl(352 92% 62% / 0.3);
+}
+.passcode-title { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; margin: 0.25rem 0 0; letter-spacing: -0.02em; }
+.passcode-sub { color: var(--text-dim); font-size: 0.92rem; line-height: 1.5; margin: 0 0 0.5rem; }
+.passcode-input-wrap {
+  width: 100%; display: flex; align-items: center; gap: 0.4rem;
+  background: hsl(220 40% 80% / 0.05); border: 1px solid var(--border-strong); border-radius: 12px; padding: 0.25rem 0.4rem 0.25rem 0.9rem;
+  transition: border-color 0.2s;
+}
+.passcode-input-wrap:focus-within { border-color: var(--accent); }
+.passcode-input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 0.55rem 0; font-size: 0.98rem; }
+.passcode-input:focus { outline: none; }
+.passcode-toggle {
+  border: 0; background: transparent; color: var(--text-dim); font-size: 0.8rem; font-weight: 600;
+  padding: 0.4rem 0.65rem; border-radius: 8px; cursor: pointer; transition: color 0.2s, background 0.2s;
+}
+.passcode-toggle:hover { color: var(--text); background: hsl(220 40% 80% / 0.08); }
+.passcode-error { min-height: 1.15rem; margin: -0.25rem 0 0; font-size: 0.82rem; color: hsl(352 95% 74%); }
+.passcode-submit { width: 100%; padding: 0.8rem 1.2rem; font-size: 0.98rem; }
+.passcode-submit:disabled { opacity: 0.6; cursor: wait; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+/* =========================================================================
    Responsive
    ========================================================================= */
 @media (max-width: 820px) {

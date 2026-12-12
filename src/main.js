@@ -1,10 +1,8 @@
 import "./styles/main.css";
 import { CONFIG } from "./config.js";
 import { Store } from "./store/store.js";
-import { createAmbulanceScene } from "./scene/ambulanceScene.js";
-import { HotspotManager } from "./hotspots/hotspotManager.js";
-import { Popup } from "./popup/popup.js";
 import { h, toast, checklistProgress } from "./utils.js";
+import { requirePasscode } from "./auth/passcodeGate.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,6 +12,16 @@ const state = {
 };
 
 async function boot() {
+  const expectedHash = (typeof __APP_PASSCODE_HASH__ !== "undefined" ? __APP_PASSCODE_HASH__ : "") || CONFIG.passcodeHash || "";
+  await requirePasscode({ expectedHash });
+
+  // Lazy-load 3D engine & UI modules only after unlocking so locked visitors download zero 3D assets
+  const [{ createAmbulanceScene }, { HotspotManager }, { Popup }] = await Promise.all([
+    import("./scene/ambulanceScene.js"),
+    import("./hotspots/hotspotManager.js"),
+    import("./popup/popup.js"),
+  ]);
+
   const store = new Store(CONFIG.storageKey);
   const canvas = $("scene-canvas");
 
