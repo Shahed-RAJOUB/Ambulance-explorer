@@ -4,3 +4,6 @@ dist
 .idea
 #public/assets/ambulance/
 #assets/ambulance/
+skills/
+.agents/
+.gemini/

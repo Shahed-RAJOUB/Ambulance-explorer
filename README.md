@@ -2,7 +2,7 @@
 
 **Ambulance Explorer** is an interactive 3D web application built with **Babylon.js** and **Vite** that uses **3D Gaussian Splatting (`.splat`)** to let paramedics, trainees, and instructors step inside a real scanned ambulance, explore onboard medical equipment in 3D, and manage interactive shift checklists.
 
-![Ambulance Explorer Landing Screen](./public/assets/tools/landing.png)
+![Ambulance Explorer Landing Screen](./docs/screenshots/landing.png)
 
 ---
 
@@ -12,7 +12,7 @@
 
 Once inside the ambulance, interactive red-and-white hotspot markers are anchored directly to equipment positions in 3D space (monitor, extraction unit, pediatric bag, oxygen cylinder, and emergency backpack). Markers dynamically scale with distance, dim when occluded behind surfaces, and open the corresponding equipment inspector when clicked.
 
-![Ambulance Interior with Hotspots](./public/assets/tools/ambulance.png)
+![Ambulance Interior with Hotspots](./docs/screenshots/ambulance.png)
 
 ### Interactive 3D Equipment Popups
 
@@ -20,17 +20,17 @@ Clicking any hotspot smoothly flies the camera toward that item and opens a spli
 
 | Patient Monitor (Corpuls) | Extraction Unit |
 |---|---|
-| ![Patient monitor (Corpuls)](./public/assets/tools/corpulus.png) | ![Extraction unit](./public/assets/tools/extraction_unit.png) |
+| ![Patient monitor (Corpuls)](./docs/screenshots/corpulus.png) | ![Extraction unit](./docs/screenshots/extraction_unit.png) |
 | Multi-parameter monitor / defibrillator (ECG, SpO₂, NIBP) with dedicated 3D scan preview. | Portable electric extraction/suction unit for airway clearance with battery, tubing, and vacuum shift checks. |
 
 | Pediatric Bag (Kids Bag) | Oxygen (O₂) |
 |---|---|
-| ![Pediatric bag (Kids bag)](./public/assets/tools/delivery_emergency_bag.png) | ![Oxygen (O₂)](./public/assets/tools/exygen.png) |
+| ![Pediatric bag (Kids bag)](./docs/screenshots/delivery_emergency_bag.png) | ![Oxygen (O₂)](./docs/screenshots/exygen.png) |
 | Open pediatric emergency bag showing interior compartments, airway/BVM supplies, and expiry checks. | Portable oxygen cylinder & regulator scan with pressure (> 100 bar), flowmeter, and mask checklists. |
 
 | Emergency Backpack (Big Bag) |
 |---|
-| ![Emergency backpack (Big bag)](./public/assets/tools/emergency_bag.png) |
+| ![Emergency backpack (Big bag)](./docs/screenshots/emergency_bag.png) |
 | Primary trauma and resuscitation backpack opened to inspect interior pouches, seal, airway gear, and IV/trauma kits. |
 
 ---
@@ -125,7 +125,7 @@ All scene and equipment scans are configured in [`src/config.js`](src/config.js)
 | Patient monitor (Corpuls) | `public/assets/ambulance/edited_corpulus_splat.splat` | `Corpuls Monitor (Splat)` (`corpulsTransform`) |
 | Extraction unit | `public/assets/ambulance/extraction_unit.splat` | `Extraction Unit (Splat)` (`extractionUnitTransform`) |
 | Pediatric bag (Kids bag) | `public/assets/ambulance/kids_bag.splat` | `Kids Bag (Splat)` (`kidsBagTransform`) |
-| Oxygen (O₂) | `public/assets/ambulance/oxygen.splat` | `Oxygen (Splat)` (`oxygenTransform`) |
+| Oxygen (O₂) | `public/assets/ambulance/oxygen.splat` | `Oxygen (O₂)` (`oxygenTransform`) |
 | Emergency backpack (Big bag) | `public/assets/ambulance/big_bag.splat` | `Big Bag (Splat)` (`bigBagTransform`) |
 
 ### Adding Your Own Equipment Scan
@@ -165,4 +165,4 @@ npm run preview
 - `src/popup/popup.js` & `src/popup/toolViewer.js` – Hotspot modal UI, editable checklists, and standalone 3D equipment viewer
 - `src/store/store.js` – Hotspot data model, default seeded equipment, `localStorage` persistence, and JSON import/export
 - `public/assets/ambulance/` – 3D Gaussian Splat scans for the ambulance interior and medical equipment
-- `public/assets/tools/` – Documentation screenshots displayed in this README
+- `docs/screenshots/` – Documentation screenshots displayed in this README
